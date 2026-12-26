@@ -1,0 +1,67 @@
+{% extends "base.html" %}
+{% block title %}Clusters{% endblock %}
+{% block breadcrumb %}
+  <a href="/" class="hover:text-gray-800">Home</a>
+  <span class="mx-1">/</span>
+  <span class="text-gray-800 font-medium">Clusters</span>
+{% endblock %}
+
+{% macro bool_badge(val, true_label="Enabled", false_label="Disabled") %}
+  {% if val %}
+    <span class="inline-flex items-center px-2 py-0.5 rounded text-xs font-medium bg-green-100 text-green-800">{{ true_label }}</span>
+  {% else %}
+    <span class="inline-flex items-center px-2 py-0.5 rounded text-xs font-medium bg-gray-100 text-gray-500">{{ false_label }}</span>
+  {% endif %}
+{% endmacro %}
+
+{% block content %}
+<div class="mb-6">
+  <h1 class="text-2xl font-semibold text-gray-900">Clusters</h1>
+  <p class="text-sm text-gray-500 mt-1">{{ clusters | length }} cluster{% if clusters | length != 1 %}s{% endif %}</p>
+</div>
+
+<div class="space-y-4">
+  {% for cl in clusters %}
+  <div class="bg-white rounded-lg border border-gray-200">
+    <div class="px-5 py-4 border-b border-gray-100 flex items-center justify-between">
+      <h2 class="font-semibold text-gray-900 text-lg">{{ cl.name }}</h2>
+      <div class="flex gap-2">
+        {{ bool_badge(cl.ha_enabled, "HA On", "HA Off") }}
+        {{ bool_badge(cl.drs_enabled, "DRS On", "DRS Off") }}
+        {% if cl.vsan_enabled %}
+          <span class="inline-flex items-center px-2 py-0.5 rounded text-xs font-medium bg-orange-100 text-orange-800">vSAN Enabled</span>
+        {% endif %}
+      </div>
+    </div>
+    <div class="px-5 py-4">
+      {% if cl.vsan_enabled %}
+      <div class="mb-3 p-3 bg-orange-50 border border-orange-200 rounded text-sm text-orange-800">
+        vSAN is enabled on this cluster. If no disk groups are configured, the vSAN service is unused.
+        Check vsanDatastore capacity and disable vSAN if unused to avoid HA initialization failures.
+      </div>
+      {% endif %}
+      <div class="text-sm text-gray-600 mb-3">
+        <span class="font-medium">{{ cl.host_count }}</span> host{% if cl.host_count != 1 %}s{% endif %}
+        {% if cl.drs_behavior %} &middot; DRS: {{ cl.drs_behavior }}{% endif %}
+      </div>
+      {% if cl.hosts %}
+      <div class="flex flex-wrap gap-2">
+        {% for h in cl.hosts %}
+        <a href="/hosts/{{ h | urlencode }}"
+           class="inline-flex items-center px-3 py-1 rounded border border-gray-200 font-mono text-sm text-blue-700 hover:bg-gray-50">
+          {{ h }}
+        </a>
+        {% endfor %}
+      </div>
+      {% else %}
+      <div class="text-sm text-gray-400">No hosts in this cluster.</div>
+      {% endif %}
+    </div>
+  </div>
+  {% else %}
+  <div class="bg-white rounded-lg border border-gray-200 px-5 py-8 text-center text-sm text-gray-400">
+    No clusters found.
+  </div>
+  {% endfor %}
+</div>
+{% endblock %}

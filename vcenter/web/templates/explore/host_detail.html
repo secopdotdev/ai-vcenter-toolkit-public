@@ -1,0 +1,229 @@
+{% extends "base.html" %}
+{% block title %}Host {{ host.name }}{% endblock %}
+{% block breadcrumb %}
+  <a href="/" class="hover:text-gray-800">Home</a>
+  <span class="mx-1">/</span>
+  <a href="/hosts" class="hover:text-gray-800">Hosts</a>
+  <span class="mx-1">/</span>
+  <span class="text-gray-800 font-medium font-mono">{{ host.name }}</span>
+{% endblock %}
+
+{% macro section(title) %}
+<div class="mb-6">
+  <h2 class="text-base font-semibold text-gray-900 mb-3">{{ title }}</h2>
+{% endmacro %}
+
+{% block content %}
+<div class="mb-6 flex items-start justify-between">
+  <div>
+    <h1 class="text-2xl font-semibold font-mono text-gray-900">{{ host.name }}</h1>
+    <div class="text-sm text-gray-500 mt-1">{{ host.cpu_model }} &middot; {{ host.num_cpu_cores }} cores &middot; {{ host.memory_gb }} GB RAM</div>
+  </div>
+  <div class="flex gap-2 mt-1">
+    {% if host.connection_state == "connected" %}
+      <span class="inline-flex items-center px-3 py-1 rounded-full text-sm font-medium bg-green-100 text-green-800">Connected</span>
+    {% else %}
+      <span class="inline-flex items-center px-3 py-1 rounded-full text-sm font-medium bg-red-100 text-red-800">{{ host.connection_state }}</span>
+    {% endif %}
+    {% if host.in_maintenance %}
+      <span class="inline-flex items-center px-3 py-1 rounded-full text-sm font-medium bg-orange-100 text-orange-800">Maintenance Mode</span>
+    {% endif %}
+  </div>
+</div>
+
+<div class="space-y-6">
+
+  <!-- VMkernels -->
+  <div class="bg-white rounded-lg border border-gray-200">
+    <div class="px-5 py-4 border-b border-gray-100">
+      <h2 class="font-semibold text-gray-900">VMkernel Adapters</h2>
+    </div>
+    {% if vmks %}
+    <table class="min-w-full divide-y divide-gray-100">
+      <thead class="bg-gray-50">
+        <tr>
+          <th class="px-5 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wide">Device</th>
+          <th class="px-5 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wide">IP Address</th>
+          <th class="px-5 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wide">Subnet Mask</th>
+          <th class="px-5 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wide">DHCP</th>
+          <th class="px-5 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wide">MAC</th>
+        </tr>
+      </thead>
+      <tbody class="divide-y divide-gray-50">
+        {% for vmk in vmks %}
+        <tr class="hover:bg-gray-50">
+          <td class="px-5 py-3 font-mono text-sm font-medium text-gray-900">{{ vmk.device }}</td>
+          <td class="px-5 py-3 font-mono text-sm text-gray-700">{{ vmk.ip }}</td>
+          <td class="px-5 py-3 font-mono text-sm text-gray-700">{{ vmk.subnet_mask }}</td>
+          <td class="px-5 py-3 text-sm">
+            {% if vmk.dhcp %}<span class="text-yellow-700">DHCP</span>{% else %}<span class="text-gray-400">Static</span>{% endif %}
+          </td>
+          <td class="px-5 py-3 font-mono text-xs text-gray-500">{{ vmk.mac }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+    {% else %}
+    <div class="px-5 py-4 text-sm text-gray-400">No vmkernel adapters found.</div>
+    {% endif %}
+  </div>
+
+  <!-- HBAs -->
+  <div class="bg-white rounded-lg border border-gray-200">
+    <div class="px-5 py-4 border-b border-gray-100 flex items-center justify-between">
+      <h2 class="font-semibold text-gray-900">Host Bus Adapters</h2>
+      {% if hbas | selectattr("is_iscsi") | list | length == 0 %}
+        <span class="text-xs text-orange-600 font-medium">No iSCSI HBA — NBD/HotAdd transport only for a backup proxy</span>
+      {% endif %}
+    </div>
+    {% if hbas %}
+    <table class="min-w-full divide-y divide-gray-100">
+      <thead class="bg-gray-50">
+        <tr>
+          <th class="px-5 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wide">Type</th>
+          <th class="px-5 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wide">Device</th>
+          <th class="px-5 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wide">Model</th>
+          <th class="px-5 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wide">iSCSI IQN</th>
+        </tr>
+      </thead>
+      <tbody class="divide-y divide-gray-50">
+        {% for hba in hbas %}
+        <tr class="hover:bg-gray-50">
+          <td class="px-5 py-3 font-mono text-xs text-gray-700">{{ hba.hba_type }}</td>
+          <td class="px-5 py-3 font-mono text-sm text-gray-900">{{ hba.device }}</td>
+          <td class="px-5 py-3 text-sm text-gray-600">{{ hba.model }}</td>
+          <td class="px-5 py-3 font-mono text-xs text-gray-500">{{ hba.iscsi_iqn if hba.is_iscsi else "—" }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+    {% else %}
+    <div class="px-5 py-4 text-sm text-gray-400">No HBAs found.</div>
+    {% endif %}
+  </div>
+
+  <!-- SCSI LUNs -->
+  <div class="bg-white rounded-lg border border-gray-200">
+    <div class="px-5 py-4 border-b border-gray-100">
+      <h2 class="font-semibold text-gray-900">SCSI LUNs <span class="text-gray-400 font-normal text-sm">({{ luns | length }})</span></h2>
+    </div>
+    {% if luns %}
+    <table class="min-w-full divide-y divide-gray-100">
+      <thead class="bg-gray-50">
+        <tr>
+          <th class="px-5 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wide">Class</th>
+          <th class="px-5 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wide">Type</th>
+          <th class="px-5 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wide">Display Name</th>
+          <th class="px-5 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wide">Canonical Name</th>
+        </tr>
+      </thead>
+      <tbody class="divide-y divide-gray-50">
+        {% for lun in luns %}
+        <tr class="hover:bg-gray-50">
+          <td class="px-5 py-3 font-mono text-xs text-gray-500">{{ lun.lun_class }}</td>
+          <td class="px-5 py-3 text-sm text-gray-700">{{ lun.lun_type }}</td>
+          <td class="px-5 py-3 text-sm text-gray-900">{{ lun.display_name }}</td>
+          <td class="px-5 py-3 font-mono text-xs text-gray-500">{{ lun.canonical }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+    {% else %}
+    <div class="px-5 py-4 text-sm text-red-600 font-medium">No SCSI LUNs visible. Physical storage may be absent from bus.</div>
+    {% endif %}
+  </div>
+
+  <!-- Filesystem Mounts -->
+  <div class="bg-white rounded-lg border border-gray-200">
+    <div class="px-5 py-4 border-b border-gray-100">
+      <h2 class="font-semibold text-gray-900">Filesystem Volumes <span class="text-gray-400 font-normal text-sm">(ground-truth mount state)</span></h2>
+    </div>
+    {% if fsvols %}
+    <table class="min-w-full divide-y divide-gray-100">
+      <thead class="bg-gray-50">
+        <tr>
+          <th class="px-5 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wide">Type</th>
+          <th class="px-5 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wide">Name</th>
+          <th class="px-5 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wide">Capacity</th>
+          <th class="px-5 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wide">Mounted</th>
+          <th class="px-5 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wide">Accessible</th>
+          <th class="px-5 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wide">Path</th>
+        </tr>
+      </thead>
+      <tbody class="divide-y divide-gray-50">
+        {% for vol in fsvols %}
+        <tr class="hover:bg-gray-50">
+          <td class="px-5 py-3 font-mono text-xs text-gray-500">{{ vol.vol_type }}</td>
+          <td class="px-5 py-3 text-sm font-medium text-gray-900">{{ vol.name }}</td>
+          <td class="px-5 py-3 text-sm font-mono text-gray-700">{{ vol.capacity_gb }} GB</td>
+          <td class="px-5 py-3 text-sm">
+            {% if vol.mounted %}<span class="text-green-700">Yes</span>{% else %}<span class="text-red-600 font-medium">No</span>{% endif %}
+          </td>
+          <td class="px-5 py-3 text-sm">
+            {% if vol.accessible %}<span class="text-green-700">Yes</span>{% else %}<span class="text-red-600 font-medium">No</span>{% endif %}
+          </td>
+          <td class="px-5 py-3 font-mono text-xs text-gray-500">{{ vol.path }}</td>
+        </tr>
+        {% if vol.extents %}
+        <tr class="bg-gray-50">
+          <td colspan="6" class="px-8 py-2">
+            <span class="text-xs text-gray-400">Extents: </span>
+            {% for ext in vol.extents %}
+            <span class="font-mono text-xs text-gray-600 mr-3">{{ ext.disk }} (part {{ ext.partition }})</span>
+            {% endfor %}
+          </td>
+        </tr>
+        {% endif %}
+        {% endfor %}
+      </tbody>
+    </table>
+    {% else %}
+    <div class="px-5 py-4 text-sm text-gray-400">No filesystem volumes found.</div>
+    {% endif %}
+  </div>
+
+  <!-- VMs on this host -->
+  <div class="bg-white rounded-lg border border-gray-200">
+    <div class="px-5 py-4 border-b border-gray-100">
+      <h2 class="font-semibold text-gray-900">Virtual Machines <span class="text-gray-400 font-normal text-sm">({{ vms | length }})</span></h2>
+    </div>
+    {% if vms %}
+    <table class="min-w-full divide-y divide-gray-100">
+      <thead class="bg-gray-50">
+        <tr>
+          <th class="px-5 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wide">Name</th>
+          <th class="px-5 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wide">Power</th>
+          <th class="px-5 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wide">vCPU</th>
+          <th class="px-5 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wide">RAM (GB)</th>
+          <th class="px-5 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wide">Datastores</th>
+        </tr>
+      </thead>
+      <tbody class="divide-y divide-gray-50">
+        {% for vm in vms | sort(attribute='name') %}
+        <tr class="hover:bg-gray-50">
+          <td class="px-5 py-3">
+            <a href="/vms/{{ vm.name | urlencode }}" class="text-sm text-blue-700 hover:underline">{{ vm.name }}</a>
+          </td>
+          <td class="px-5 py-3">
+            {% if vm.power_state == "poweredOn" %}
+              <span class="inline-flex items-center px-2 py-0.5 rounded text-xs font-medium bg-green-100 text-green-800">On</span>
+            {% elif vm.power_state == "poweredOff" %}
+              <span class="inline-flex items-center px-2 py-0.5 rounded text-xs font-medium bg-gray-100 text-gray-600">Off</span>
+            {% else %}
+              <span class="inline-flex items-center px-2 py-0.5 rounded text-xs font-medium bg-yellow-100 text-yellow-800">{{ vm.power_state }}</span>
+            {% endif %}
+          </td>
+          <td class="px-5 py-3 font-mono text-sm text-gray-700">{{ vm.num_cpu }}</td>
+          <td class="px-5 py-3 font-mono text-sm text-gray-700">{{ vm.memory_gb }}</td>
+          <td class="px-5 py-3 text-sm text-gray-500">{{ vm.datastores | join(", ") }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+    {% else %}
+    <div class="px-5 py-4 text-sm text-gray-400">No VMs on this host.</div>
+    {% endif %}
+  </div>
+
+</div>
+{% endblock %}

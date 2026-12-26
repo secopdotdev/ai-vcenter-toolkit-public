@@ -1,0 +1,89 @@
+{% extends "base.html" %}
+{% block title %}Virtual Machines{% endblock %}
+{% block breadcrumb %}
+  <a href="/" class="hover:text-gray-800">Home</a>
+  <span class="mx-1">/</span>
+  <span class="text-gray-800 font-medium">Virtual Machines</span>
+{% endblock %}
+
+{% block content %}
+<div class="mb-6">
+  <h1 class="text-2xl font-semibold text-gray-900">Virtual Machines</h1>
+  <p class="text-sm text-gray-500 mt-1">{{ vms | length }} VM{% if vms | length != 1 %}s{% endif %}{% if host_filter or ds_filter or state_filter %} (filtered){% endif %}</p>
+</div>
+
+<!-- Filters -->
+<form method="get" class="bg-white rounded-lg border border-gray-200 px-5 py-4 mb-4 flex items-center gap-4">
+  <div class="flex items-center gap-2">
+    <label class="text-sm text-gray-600">Host</label>
+    <select name="host_filter" class="text-sm border border-gray-300 rounded px-2 py-1">
+      <option value="">All hosts</option>
+      {% for hn in host_names %}
+      <option value="{{ hn }}" {% if hn == host_filter %}selected{% endif %}>{{ hn }}</option>
+      {% endfor %}
+    </select>
+  </div>
+  <div class="flex items-center gap-2">
+    <label class="text-sm text-gray-600">Power</label>
+    <select name="state_filter" class="text-sm border border-gray-300 rounded px-2 py-1">
+      <option value="">All states</option>
+      <option value="poweredOn" {% if state_filter == "poweredOn" %}selected{% endif %}>Powered On</option>
+      <option value="poweredOff" {% if state_filter == "poweredOff" %}selected{% endif %}>Powered Off</option>
+      <option value="suspended" {% if state_filter == "suspended" %}selected{% endif %}>Suspended</option>
+    </select>
+  </div>
+  <button type="submit" class="px-3 py-1 bg-blue-600 text-white text-sm rounded hover:bg-blue-700">Filter</button>
+  {% if host_filter or state_filter or ds_filter %}
+  <a href="/vms" class="text-sm text-gray-500 hover:text-gray-800">Clear</a>
+  {% endif %}
+</form>
+
+<div class="bg-white rounded-lg border border-gray-200 overflow-hidden">
+  <table class="min-w-full divide-y divide-gray-200">
+    <thead class="bg-gray-50">
+      <tr>
+        <th class="px-5 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wide">Name</th>
+        <th class="px-5 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wide">Host</th>
+        <th class="px-5 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wide">Power</th>
+        <th class="px-5 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wide">vCPU</th>
+        <th class="px-5 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wide">RAM</th>
+        <th class="px-5 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wide">IP</th>
+        <th class="px-5 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wide">Datastores</th>
+      </tr>
+    </thead>
+    <tbody class="divide-y divide-gray-100">
+      {% for vm in vms %}
+      <tr class="hover:bg-gray-50">
+        <td class="px-5 py-3">
+          <a href="/vms/{{ vm.name | urlencode }}" class="text-sm text-blue-700 hover:underline font-medium">{{ vm.name }}</a>
+        </td>
+        <td class="px-5 py-3">
+          {% if vm.host %}
+          <a href="/hosts/{{ vm.host | urlencode }}" class="font-mono text-xs text-blue-700 hover:underline">{{ vm.host }}</a>
+          {% else %}
+          <span class="text-gray-400 text-xs">none</span>
+          {% endif %}
+        </td>
+        <td class="px-5 py-3">
+          {% if vm.power_state == "poweredOn" %}
+            <span class="inline-flex items-center px-2 py-0.5 rounded text-xs font-medium bg-green-100 text-green-800">On</span>
+          {% elif vm.power_state == "poweredOff" %}
+            <span class="inline-flex items-center px-2 py-0.5 rounded text-xs font-medium bg-gray-100 text-gray-600">Off</span>
+          {% else %}
+            <span class="inline-flex items-center px-2 py-0.5 rounded text-xs font-medium bg-yellow-100 text-yellow-800">{{ vm.power_state }}</span>
+          {% endif %}
+        </td>
+        <td class="px-5 py-3 font-mono text-sm text-gray-700">{{ vm.num_cpu }}</td>
+        <td class="px-5 py-3 font-mono text-sm text-gray-700">{{ vm.memory_gb }} GB</td>
+        <td class="px-5 py-3 font-mono text-sm text-gray-500">{{ vm.ip or "—" }}</td>
+        <td class="px-5 py-3 text-xs text-gray-500">{{ vm.datastores | join(", ") }}</td>
+      </tr>
+      {% else %}
+      <tr>
+        <td colspan="7" class="px-5 py-8 text-center text-sm text-gray-400">No VMs match the current filter.</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endblock %}

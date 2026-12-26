@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="en" class="h-full">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>{% block title %}vCenter{% endblock %} — vCenter Web</title>
+  <link rel="icon" type="image/svg+xml" href="/static/favicon.svg">
+  <link rel="stylesheet" href="/static/tailwind.min.css">
+  <script src="/static/htmx.min.js" defer></script>
+  <style>
+    .htmx-indicator { display: none; }
+    .htmx-request .htmx-indicator,
+    .htmx-request.htmx-indicator { display: inline-flex; }
+    .pct-bar { transition: width 0.4s ease; }
+  </style>
+</head>
+<body class="h-full flex bg-gray-50 font-sans text-gray-900">
+
+  <!-- Sidebar nav -->
+  <nav class="w-56 bg-gray-900 flex flex-col flex-shrink-0 h-full fixed left-0 top-0 z-10 overflow-y-auto">
+    <div class="px-5 py-4 border-b border-gray-700">
+      <div class="text-white font-bold text-base leading-tight">vCenter Web</div>
+      <div class="text-gray-400 text-xs mt-0.5">Read-only</div>
+    </div>
+    <div class="flex-1 py-3">
+      {% set nav = [
+        ("/",             "Dashboard"),
+        ("/hosts",        "Hosts"),
+        ("/vms",          "Virtual Machines"),
+        ("/datastores",   "Datastores"),
+        ("/clusters",     "Clusters"),
+        ("/troubleshoot", "Troubleshoot"),
+      ] %}
+      {% for href, label in nav %}
+        {% set active = (request.url.path == href) or (href != "/" and request.url.path.startswith(href)) %}
+        <a href="{{ href }}"
+           class="block px-5 py-2 text-sm {% if active %}bg-gray-700 text-white font-medium{% else %}text-gray-400 hover:bg-gray-800 hover:text-white{% endif %}">
+          {{ label }}
+        </a>
+      {% endfor %}
+    </div>
+    <div class="px-5 py-3 border-t border-gray-700 text-gray-500 text-xs">
+      Read-only
+    </div>
+  </nav>
+
+  <!-- Main content offset for fixed sidebar -->
+  <div class="ml-56 flex-1 flex flex-col min-h-full">
+    <header class="bg-white border-b border-gray-200 px-8 py-3 flex items-center gap-2 text-sm text-gray-500">
+      {% block breadcrumb %}<a href="/" class="hover:text-gray-800">Home</a>{% endblock %}
+    </header>
+    <main class="flex-1 p-8">
+      {% block content %}{% endblock %}
+    </main>
+  </div>
+
+</body>
+</html>

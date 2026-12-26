@@ -1,0 +1,63 @@
+{% extends "base.html" %}
+{% block title %}VM {{ vm.name }}{% endblock %}
+{% block breadcrumb %}
+  <a href="/" class="hover:text-gray-800">Home</a>
+  <span class="mx-1">/</span>
+  <a href="/vms" class="hover:text-gray-800">Virtual Machines</a>
+  <span class="mx-1">/</span>
+  <span class="text-gray-800 font-medium">{{ vm.name }}</span>
+{% endblock %}
+
+{% block content %}
+<div class="mb-6 flex items-start justify-between">
+  <div>
+    <h1 class="text-2xl font-semibold text-gray-900">{{ vm.name }}</h1>
+    <div class="text-sm text-gray-500 mt-1">{{ vm.guest_os or "Guest OS unknown" }}</div>
+  </div>
+  <div class="mt-1">
+    {% if vm.power_state == "poweredOn" %}
+      <span class="inline-flex items-center px-3 py-1 rounded-full text-sm font-medium bg-green-100 text-green-800">Powered On</span>
+    {% elif vm.power_state == "poweredOff" %}
+      <span class="inline-flex items-center px-3 py-1 rounded-full text-sm font-medium bg-gray-100 text-gray-600">Powered Off</span>
+    {% else %}
+      <span class="inline-flex items-center px-3 py-1 rounded-full text-sm font-medium bg-yellow-100 text-yellow-800">{{ vm.power_state }}</span>
+    {% endif %}
+  </div>
+</div>
+
+<div class="grid grid-cols-3 gap-4 mb-6">
+  <div class="bg-white rounded-lg border border-gray-200 p-5">
+    <div class="text-xs text-gray-500 uppercase tracking-wide font-medium">Host</div>
+    {% if vm.host %}
+    <a href="/hosts/{{ vm.host | urlencode }}" class="font-mono text-base text-blue-700 hover:underline mt-1 block">{{ vm.host }}</a>
+    {% else %}
+    <div class="text-gray-400 mt-1">none</div>
+    {% endif %}
+  </div>
+  <div class="bg-white rounded-lg border border-gray-200 p-5">
+    <div class="text-xs text-gray-500 uppercase tracking-wide font-medium">vCPU / RAM</div>
+    <div class="text-base font-medium text-gray-900 mt-1">{{ vm.num_cpu }} vCPU &middot; {{ vm.memory_gb }} GB</div>
+  </div>
+  <div class="bg-white rounded-lg border border-gray-200 p-5">
+    <div class="text-xs text-gray-500 uppercase tracking-wide font-medium">IP Address</div>
+    <div class="font-mono text-base text-gray-900 mt-1">{{ vm.ip or "—" }}</div>
+  </div>
+</div>
+
+<div class="bg-white rounded-lg border border-gray-200">
+  <div class="px-5 py-4 border-b border-gray-100">
+    <h2 class="font-semibold text-gray-900">Datastores</h2>
+  </div>
+  {% if vm.datastores %}
+  <div class="divide-y divide-gray-50">
+    {% for ds_name in vm.datastores %}
+    <div class="px-5 py-3 flex items-center justify-between">
+      <a href="/datastores/{{ ds_name | urlencode }}" class="text-sm text-blue-700 hover:underline">{{ ds_name }}</a>
+    </div>
+    {% endfor %}
+  </div>
+  {% else %}
+  <div class="px-5 py-4 text-sm text-gray-400">No datastores.</div>
+  {% endif %}
+</div>
+{% endblock %}

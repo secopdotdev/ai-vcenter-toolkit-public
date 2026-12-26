@@ -1,0 +1,136 @@
+{% extends "base.html" %}
+{% block title %}Datastore {{ ds.name }}{% endblock %}
+{% block breadcrumb %}
+  <a href="/" class="hover:text-gray-800">Home</a>
+  <span class="mx-1">/</span>
+  <a href="/datastores" class="hover:text-gray-800">Datastores</a>
+  <span class="mx-1">/</span>
+  <span class="text-gray-800 font-medium">{{ ds.name }}</span>
+{% endblock %}
+
+{% block content %}
+<div class="mb-6 flex items-start justify-between">
+  <div>
+    <h1 class="text-2xl font-semibold text-gray-900">{{ ds.name }}</h1>
+    {% if not ds.error %}
+    <div class="text-sm text-gray-500 mt-1 font-mono">{{ ds.ds_type }} &middot; {{ ds.url }}</div>
+    {% endif %}
+  </div>
+  <div class="mt-1">
+    {% if ds.error %}
+      <span class="inline-flex items-center px-3 py-1 rounded-full text-sm font-medium bg-red-100 text-red-800">Unreadable</span>
+    {% elif not ds.accessible %}
+      <span class="inline-flex items-center px-3 py-1 rounded-full text-sm font-medium bg-red-100 text-red-800">Inaccessible</span>
+    {% elif ds.maintenance_mode and ds.maintenance_mode != "normal" %}
+      <span class="inline-flex items-center px-3 py-1 rounded-full text-sm font-medium bg-orange-100 text-orange-800">Maintenance</span>
+    {% else %}
+      <span class="inline-flex items-center px-3 py-1 rounded-full text-sm font-medium bg-green-100 text-green-800">Accessible</span>
+    {% endif %}
+  </div>
+</div>
+
+<!-- Usage card -->
+{% if not ds.error and ds.capacity_gb > 0 %}
+<div class="bg-white rounded-lg border border-gray-200 p-5 mb-6">
+  <div class="flex items-center justify-between mb-2">
+    <span class="text-sm font-medium text-gray-700">Storage Usage</span>
+    <span class="text-sm text-gray-500">{{ ds.used_gb }} GB used / {{ ds.capacity_gb }} GB total ({{ ds.used_pct }}%)</span>
+  </div>
+  <div class="w-full bg-gray-100 rounded-full h-3">
+    <div class="pct-bar h-3 rounded-full {% if ds.used_pct > 85 %}bg-red-500{% elif ds.used_pct > 70 %}bg-yellow-500{% else %}bg-blue-500{% endif %}"
+         style="width: {{ [ds.used_pct, 100] | min }}%"></div>
+  </div>
+  <div class="flex justify-between text-xs text-gray-400 mt-1">
+    <span>{{ ds.free_gb }} GB free</span>
+    <span>{{ ds.capacity_gb }} GB total</span>
+  </div>
+</div>
+{% endif %}
+
+<div class="space-y-6">
+
+  <!-- Host mounts -->
+  <div class="bg-white rounded-lg border border-gray-200">
+    <div class="px-5 py-4 border-b border-gray-100">
+      <h2 class="font-semibold text-gray-900">Host Mounts</h2>
+      {% if not mounts %}
+        <p class="text-sm text-red-600 font-medium mt-1">No hosts have this datastore mounted. Device may be physically absent.</p>
+      {% endif %}
+    </div>
+    {% if mounts %}
+    <table class="min-w-full divide-y divide-gray-100">
+      <thead class="bg-gray-50">
+        <tr>
+          <th class="px-5 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wide">Host</th>
+          <th class="px-5 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wide">Mounted</th>
+          <th class="px-5 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wide">Accessible</th>
+          <th class="px-5 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wide">Read-Only</th>
+        </tr>
+      </thead>
+      <tbody class="divide-y divide-gray-50">
+        {% for m in mounts %}
+        <tr class="hover:bg-gray-50">
+          <td class="px-5 py-3">
+            <a href="/hosts/{{ m.host | urlencode }}" class="font-mono text-sm text-blue-700 hover:underline">{{ m.host }}</a>
+          </td>
+          <td class="px-5 py-3 text-sm">
+            {% if m.mounted %}<span class="text-green-700">Yes</span>{% else %}<span class="text-red-600 font-medium">No</span>{% endif %}
+          </td>
+          <td class="px-5 py-3 text-sm">
+            {% if m.accessible %}<span class="text-green-700">Yes</span>{% else %}<span class="text-red-600 font-medium">No</span>{% endif %}
+          </td>
+          <td class="px-5 py-3 text-sm">
+            {% if m.read_only %}<span class="text-orange-600">Yes</span>{% else %}<span class="text-gray-400">No</span>{% endif %}
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+    {% else %}
+    <div class="px-5 py-4 text-sm text-gray-400">No host mounts found.</div>
+    {% endif %}
+  </div>
+
+  <!-- VMs -->
+  <div class="bg-white rounded-lg border border-gray-200">
+    <div class="px-5 py-4 border-b border-gray-100">
+      <h2 class="font-semibold text-gray-900">Registered VMs <span class="text-gray-400 font-normal text-sm">({{ vms | length }})</span></h2>
+    </div>
+    {% if vms %}
+    <table class="min-w-full divide-y divide-gray-100">
+      <thead class="bg-gray-50">
+        <tr>
+          <th class="px-5 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wide">Name</th>
+          <th class="px-5 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wide">Host</th>
+          <th class="px-5 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wide">Power</th>
+          <th class="px-5 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wide">All Datastores</th>
+        </tr>
+      </thead>
+      <tbody class="divide-y divide-gray-50">
+        {% for vm in vms | sort(attribute='name') %}
+        <tr class="hover:bg-gray-50">
+          <td class="px-5 py-3">
+            <a href="/vms/{{ vm.name | urlencode }}" class="text-sm text-blue-700 hover:underline">{{ vm.name }}</a>
+          </td>
+          <td class="px-5 py-3 font-mono text-xs text-gray-600">{{ vm.host or "—" }}</td>
+          <td class="px-5 py-3">
+            {% if vm.power_state == "poweredOn" %}
+              <span class="inline-flex items-center px-2 py-0.5 rounded text-xs font-medium bg-green-100 text-green-800">On</span>
+            {% elif vm.power_state == "poweredOff" %}
+              <span class="inline-flex items-center px-2 py-0.5 rounded text-xs font-medium bg-gray-100 text-gray-600">Off</span>
+            {% else %}
+              <span class="inline-flex items-center px-2 py-0.5 rounded text-xs font-medium bg-yellow-100 text-yellow-800">{{ vm.power_state }}</span>
+            {% endif %}
+          </td>
+          <td class="px-5 py-3 text-xs text-gray-500">{{ vm.datastores | join(", ") }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+    {% else %}
+    <div class="px-5 py-4 text-sm text-gray-400">No VMs registered to this datastore.</div>
+    {% endif %}
+  </div>
+
+</div>
+{% endblock %}

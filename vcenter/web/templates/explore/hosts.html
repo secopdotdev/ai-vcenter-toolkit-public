@@ -1,0 +1,54 @@
+{% extends "base.html" %}
+{% block title %}Hosts{% endblock %}
+{% block breadcrumb %}
+  <a href="/" class="hover:text-gray-800">Home</a>
+  <span class="mx-1">/</span>
+  <span class="text-gray-800 font-medium">Hosts</span>
+{% endblock %}
+
+{% block content %}
+<div class="mb-6">
+  <h1 class="text-2xl font-semibold text-gray-900">Hosts</h1>
+  <p class="text-sm text-gray-500 mt-1">{{ hosts | length }} host{% if hosts | length != 1 %}s{% endif %} in inventory</p>
+</div>
+
+<div class="bg-white rounded-lg border border-gray-200 overflow-hidden">
+  <table class="min-w-full divide-y divide-gray-200">
+    <thead class="bg-gray-50">
+      <tr>
+        <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wide">Host</th>
+        <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wide">CPU</th>
+        <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wide">Cores</th>
+        <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wide">RAM (GB)</th>
+        <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wide">VMs</th>
+        <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wide">State</th>
+      </tr>
+    </thead>
+    <tbody class="divide-y divide-gray-100">
+      {% for h in hosts %}
+      <tr class="hover:bg-gray-50">
+        <td class="px-6 py-4">
+          <a href="/hosts/{{ h.name | urlencode }}" class="font-mono text-sm text-blue-700 hover:underline font-medium">{{ h.name }}</a>
+          {% if h.in_maintenance %}
+          <span class="ml-2 inline-flex items-center px-2 py-0.5 rounded text-xs font-medium bg-orange-100 text-orange-800">Maintenance</span>
+          {% endif %}
+        </td>
+        <td class="px-6 py-4 text-sm text-gray-600 max-w-xs truncate">{{ h.cpu_model }}</td>
+        <td class="px-6 py-4 text-sm text-gray-900 font-mono">{{ h.num_cpu_cores }}</td>
+        <td class="px-6 py-4 text-sm text-gray-900 font-mono">{{ h.memory_gb }}</td>
+        <td class="px-6 py-4 text-sm text-gray-900 font-mono">{{ h.vm_count }}</td>
+        <td class="px-6 py-4">
+          {% if h.connection_state == "connected" %}
+            <span class="inline-flex items-center px-2 py-0.5 rounded text-xs font-medium bg-green-100 text-green-800">Connected</span>
+          {% elif h.connection_state == "disconnected" %}
+            <span class="inline-flex items-center px-2 py-0.5 rounded text-xs font-medium bg-red-100 text-red-800">Disconnected</span>
+          {% else %}
+            <span class="inline-flex items-center px-2 py-0.5 rounded text-xs font-medium bg-orange-100 text-orange-800">{{ h.connection_state }}</span>
+          {% endif %}
+        </td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endblock %}

@@ -1,0 +1,30 @@
+# Zone spec: lab (VLAN 410, 203.0.113.0/24, port group pg-lab, gateway/DNS 203.0.113.1).
+# WARNING: the test-* names below are validation-test names: vm-safety.yaml lets `destroy` and
+# `power` act on them without --approve. A copied spec MUST get a non-test-* name (for example
+# `<zone>-<service>`) before it is applied.
+# Copy, set `name`, `hostname` and `ip_cidr`, then:
+#   python -m vcenter.onboard --spec <copy>.toml --role ro
+# and, after the dry run, apply it:
+#   python -m vcenter.onboard --spec <copy>.toml --role rw --submit
+#
+# Sizes for the zone test VM: 2 vCPU, 2048 MB, 20 GiB thin on datastore datastore-bulk.
+# A clone spec cannot carry [[disks]]: the 20 GiB thin disk comes from the `ubuntu-base`
+# template. The one [[nics]] entry re-homes the template's adapter onto pg-lab.
+
+name = "test-lab"
+cpu = 2
+memory_mb = 2048
+datastore = "datastore-bulk"
+power_on = true
+# guest_inject stays at its default (true).
+
+[[nics]]
+portgroup = "pg-lab"
+
+[source]
+kind = "clone"
+template = "ubuntu-base"
+hostname = "test-lab"
+ip_cidr = "203.0.113.50/24"
+gateway = "203.0.113.1"
+nameservers = ["203.0.113.1"]

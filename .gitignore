@@ -1,0 +1,25 @@
+.env
+*.env
+!template.env
+.venv*/
+__pycache__/
+.pytest_cache/
+.ruff_cache/
+.coverage*
+.scratch/
+certs/
+*.pem
+*.key
+staged-images/*
+!staged-images/.gitkeep
+
+# Local specs, rollback captures and history: they hold network details, netplan can hold secrets.
+vm-*.toml
+!vm-*.example.toml
+*.crt
+ha-rollback-*.json
+uplink-rollback-*.json
+netplan-rollback-*.json
+.vcenter-backup-history.json*
+.env.*
+!staged-images/README.md

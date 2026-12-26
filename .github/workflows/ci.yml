@@ -1,0 +1,35 @@
+name: CI
+# Runs only after a large pull request that changed something the checks read is merged. Run the same commands locally
+# before merging.
+on:
+  pull_request:
+    types: [closed]
+    branches: [main]
+    paths:
+      - "vcenter/**"
+      - "scripts/**"
+      - "tests/**"
+      - "template.env"
+      - "vm-safety.yaml"
+      - "pyproject.toml"
+      - "uv.lock"
+      - ".github/workflows/ci.yml"
+permissions:
+  contents: read
+jobs:
+  gates:
+    if: github.event.pull_request.merged == true && (github.event.pull_request.changed_files >= 30 || github.event.pull_request.additions >= 2000 || github.event.pull_request.deletions >= 2000)
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.event.pull_request.merge_commit_sha }}
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@20cfd1bf945f4377ade1205e4dbc17946fc9a30d # v10.0.1
+      - run: uv venv --python 3.13 && uv sync --locked
+      - run: uv run python -m pytest -q -n auto --cov=vcenter --cov-fail-under=90
+      - run: uv run python -m scripts.coverage_floor
+      - run: uv run pyright --pythonpath .venv/bin/python
+      - run: uv run ruff check vcenter scripts tests
+      - run: uv run ruff format --check vcenter scripts tests

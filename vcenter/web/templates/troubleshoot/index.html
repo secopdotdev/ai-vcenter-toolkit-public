@@ -1,0 +1,178 @@
+{% extends "base.html" %}
+{% block title %}Troubleshoot{% endblock %}
+{% block breadcrumb %}
+  <a href="/" class="hover:text-gray-800">Home</a>
+  <span class="mx-1">/</span>
+  <span class="text-gray-800 font-medium">Troubleshoot</span>
+{% endblock %}
+
+{% block content %}
+<div class="mb-6 flex items-center justify-between">
+  <div>
+    <h1 class="text-2xl font-semibold text-gray-900">Troubleshoot</h1>
+    <p class="text-sm text-gray-500 mt-1">Live diagnostic checks — read-only</p>
+  </div>
+  <a href="/troubleshoot" class="px-3 py-1.5 bg-gray-100 text-gray-700 text-sm rounded border border-gray-300 hover:bg-gray-200">
+    Refresh
+  </a>
+</div>
+
+<div class="space-y-8">
+
+  <!-- Section 1: Stranded datastores -->
+  <div>
+    <h2 class="text-lg font-semibold text-gray-900 mb-3">
+      Stranded Datastores
+      <span class="ml-2 text-sm font-normal text-gray-500">(accessible in vCenter but no host has it mounted)</span>
+    </h2>
+    {% if stranded_datastores %}
+    <div class="space-y-4">
+      {% for item in stranded_datastores %}
+      <div class="bg-white rounded-lg border border-red-200">
+        <div class="px-5 py-4 border-b border-red-100 bg-red-50 flex items-center justify-between">
+          <div class="flex items-center gap-3">
+            <span class="inline-flex items-center px-2 py-0.5 rounded text-xs font-medium bg-red-100 text-red-800">STRANDED</span>
+            <a href="/datastores/{{ item.ds.name | urlencode }}" class="font-semibold text-red-900 hover:underline">{{ item.ds.name }}</a>
+          </div>
+          <div class="text-sm text-gray-600">{{ item.ds.ds_type }} &middot; {{ item.ds.capacity_gb }} GB</div>
+        </div>
+        <div class="px-5 py-3 text-sm text-red-700">
+          No host mounts found. Physical backing device may be absent from SCSI bus.
+          Check the hardware with your storage controller tools before any rescan or resignature.
+        </div>
+        {% if item.vms %}
+        <div class="px-5 py-3 border-t border-gray-100">
+          <div class="text-xs font-medium text-gray-500 uppercase tracking-wide mb-2">Stranded VMs ({{ item.vms | length }})</div>
+          <table class="min-w-full">
+            <thead>
+              <tr>
+                <th class="text-left text-xs text-gray-400 font-medium pb-1 pr-4">Name</th>
+                <th class="text-left text-xs text-gray-400 font-medium pb-1 pr-4">Power</th>
+                <th class="text-left text-xs text-gray-400 font-medium pb-1">All Datastores</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-gray-50">
+              {% for vm in item.vms | sort(attribute='name') %}
+              <tr>
+                <td class="py-2 pr-4">
+                  <a href="/vms/{{ vm.name | urlencode }}" class="text-sm text-blue-700 hover:underline">{{ vm.name }}</a>
+                </td>
+                <td class="py-2 pr-4">
+                  {% if vm.power_state == "poweredOn" %}
+                    <span class="inline-flex items-center px-2 py-0.5 rounded text-xs bg-green-100 text-green-800">On</span>
+                  {% else %}
+                    <span class="inline-flex items-center px-2 py-0.5 rounded text-xs bg-gray-100 text-gray-600">{{ vm.power_state }}</span>
+                  {% endif %}
+                </td>
+                <td class="py-2 text-xs text-gray-500">{{ vm.datastores | join(", ") }}</td>
+              </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+        {% endif %}
+      </div>
+      {% endfor %}
+    </div>
+    {% else %}
+    <div class="bg-white rounded-lg border border-green-200 px-5 py-4 text-sm text-green-700">
+      No stranded datastores — all datastores have at least one host mount.
+    </div>
+    {% endif %}
+  </div>
+
+  <!-- Section 2: HBA / SCSI inventory -->
+  <div>
+    <h2 class="text-lg font-semibold text-gray-900 mb-3">
+      HBA &amp; SCSI Inventory
+      <span class="ml-2 text-sm font-normal text-gray-500">(per-host storage capability)</span>
+    </h2>
+    <div class="space-y-3">
+      {% for item in hba_report %}
+      <div class="bg-white rounded-lg border border-gray-200">
+        <div class="px-5 py-4 border-b border-gray-100 flex items-center justify-between">
+          <a href="/hosts/{{ item.host.name | urlencode }}" class="font-mono text-sm font-medium text-blue-700 hover:underline">{{ item.host.name }}</a>
+          <div class="flex gap-2 items-center">
+            {% if item.has_iscsi %}
+              <span class="inline-flex items-center px-2 py-0.5 rounded text-xs font-medium bg-blue-100 text-blue-800">iSCSI capable</span>
+            {% else %}
+              <span class="inline-flex items-center px-2 py-0.5 rounded text-xs font-medium bg-orange-100 text-orange-800">No iSCSI HBA</span>
+            {% endif %}
+            <span class="text-xs text-gray-500">{{ item.lun_count }} LUN{% if item.lun_count != 1 %}s{% endif %} visible</span>
+          </div>
+        </div>
+        {% if not item.has_iscsi %}
+        <div class="px-5 py-2 bg-orange-50 text-xs text-orange-700">
+          A backup proxy on this host must use NBD or HotAdd transport. iSCSI is not available.
+        </div>
+        {% endif %}
+        <div class="px-5 py-3 grid grid-cols-2 gap-4">
+          <div>
+            <div class="text-xs font-medium text-gray-400 uppercase tracking-wide mb-2">HBAs ({{ item.hbas | length }})</div>
+            {% for hba in item.hbas %}
+            <div class="text-sm text-gray-700 mb-1">
+              <span class="font-mono text-xs text-gray-400">{{ hba.hba_type }}</span>
+              &mdash; {{ hba.model }}
+              {% if hba.is_iscsi %}<span class="text-blue-600 text-xs ml-1">[iSCSI: {{ hba.iscsi_iqn }}]</span>{% endif %}
+            </div>
+            {% endfor %}
+          </div>
+          <div>
+            <div class="text-xs font-medium text-gray-400 uppercase tracking-wide mb-2">SCSI LUNs ({{ item.luns | length }})</div>
+            {% for lun in item.luns %}
+            <div class="text-sm text-gray-700 mb-1">{{ lun.display_name }}
+              <span class="text-xs text-gray-400 ml-1">({{ lun.lun_type }})</span>
+            </div>
+            {% endfor %}
+            {% if item.lun_count == 0 %}
+            <div class="text-sm text-red-600 font-medium">No LUNs visible — check physical storage and the storage controller.</div>
+            {% endif %}
+          </div>
+        </div>
+      </div>
+      {% endfor %}
+    </div>
+  </div>
+
+  <!-- Section 3: Cluster health -->
+  <div>
+    <h2 class="text-lg font-semibold text-gray-900 mb-3">
+      Cluster Health
+    </h2>
+    <div class="space-y-3">
+      {% for item in cluster_health %}
+      <div class="bg-white rounded-lg border {% if item.issues %}border-orange-200{% else %}border-green-200{% endif %}">
+        <div class="px-5 py-4 border-b {% if item.issues %}border-orange-100 bg-orange-50{% else %}border-green-100 bg-green-50{% endif %} flex items-center justify-between">
+          <a href="/clusters" class="font-semibold {% if item.issues %}text-orange-900{% else %}text-green-900{% endif %} hover:underline">{{ item.cluster.name }}</a>
+          <div class="flex gap-2">
+            {% if item.cluster.ha_enabled %}
+              <span class="inline-flex items-center px-2 py-0.5 rounded text-xs font-medium bg-green-100 text-green-800">HA On</span>
+            {% else %}
+              <span class="inline-flex items-center px-2 py-0.5 rounded text-xs font-medium bg-gray-100 text-gray-500">HA Off</span>
+            {% endif %}
+            {% if item.cluster.vsan_enabled %}
+              <span class="inline-flex items-center px-2 py-0.5 rounded text-xs font-medium bg-orange-100 text-orange-800">vSAN On</span>
+            {% endif %}
+          </div>
+        </div>
+        {% if item.issues %}
+        <div class="px-5 py-3">
+          {% for issue in item.issues %}
+          <div class="flex items-start gap-2 text-sm text-orange-700 mb-1">
+            <span class="mt-0.5 font-bold">!</span>
+            <span>{{ issue }}</span>
+          </div>
+          {% endfor %}
+        </div>
+        {% else %}
+        <div class="px-5 py-3 text-sm text-green-700">No detected issues.</div>
+        {% endif %}
+      </div>
+      {% else %}
+      <div class="bg-white rounded-lg border border-gray-200 px-5 py-4 text-sm text-gray-400">No clusters found.</div>
+      {% endfor %}
+    </div>
+  </div>
+
+</div>
+{% endblock %}

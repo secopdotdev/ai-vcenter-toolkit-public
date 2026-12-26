@@ -1,0 +1,126 @@
+{% extends "base.html" %}
+{% block title %}Dashboard{% endblock %}
+
+{% macro power_badge(state) %}
+  {% if state == "poweredOn" %}
+    <span class="inline-flex items-center px-2 py-0.5 rounded text-xs font-medium bg-green-100 text-green-800">On</span>
+  {% elif state == "poweredOff" %}
+    <span class="inline-flex items-center px-2 py-0.5 rounded text-xs font-medium bg-gray-100 text-gray-600">Off</span>
+  {% elif state == "suspended" %}
+    <span class="inline-flex items-center px-2 py-0.5 rounded text-xs font-medium bg-yellow-100 text-yellow-800">Suspended</span>
+  {% else %}
+    <span class="inline-flex items-center px-2 py-0.5 rounded text-xs font-medium bg-gray-100 text-gray-500">{{ state }}</span>
+  {% endif %}
+{% endmacro %}
+
+{% macro conn_badge(state) %}
+  {% if state == "connected" %}
+    <span class="inline-flex items-center px-2 py-0.5 rounded text-xs font-medium bg-green-100 text-green-800">Connected</span>
+  {% elif state == "disconnected" %}
+    <span class="inline-flex items-center px-2 py-0.5 rounded text-xs font-medium bg-red-100 text-red-800">Disconnected</span>
+  {% else %}
+    <span class="inline-flex items-center px-2 py-0.5 rounded text-xs font-medium bg-orange-100 text-orange-800">{{ state }}</span>
+  {% endif %}
+{% endmacro %}
+
+{% block content %}
+<div class="mb-6">
+  <h1 class="text-2xl font-semibold text-gray-900">Dashboard</h1>
+  <p class="text-sm text-gray-500 mt-1">Live read-only view of your vCenter</p>
+</div>
+
+<!-- Summary stat cards -->
+<!-- Polls this same dashboard route and re-selects this element out of the
+     response — /api/summary is JSON and cannot be swapped in as HTML. -->
+<div id="stat-cards" class="grid grid-cols-4 gap-4 mb-8"
+     hx-get="/"
+     hx-select="#stat-cards"
+     hx-trigger="load, every 30s"
+     hx-swap="outerHTML">
+  <div class="bg-white rounded-lg border border-gray-200 p-5">
+    <div class="text-xs text-gray-500 uppercase tracking-wide font-medium">Hosts</div>
+    <div class="text-3xl font-bold text-gray-900 mt-1">{{ hosts | length }}</div>
+  </div>
+  <div class="bg-white rounded-lg border border-gray-200 p-5">
+    <div class="text-xs text-gray-500 uppercase tracking-wide font-medium">VMs</div>
+    <div class="text-3xl font-bold text-gray-900 mt-1">{{ vm_total }}</div>
+    <div class="text-xs text-green-600 mt-1">{{ vm_on }} powered on</div>
+  </div>
+  <div class="bg-white rounded-lg border border-gray-200 p-5">
+    <div class="text-xs text-gray-500 uppercase tracking-wide font-medium">Datastores</div>
+    <div class="text-3xl font-bold text-gray-900 mt-1">{{ datastores | length }}</div>
+  </div>
+  <div class="bg-white rounded-lg border border-gray-200 p-5">
+    <div class="text-xs text-gray-500 uppercase tracking-wide font-medium">Clusters</div>
+    <div class="text-3xl font-bold text-gray-900 mt-1">{{ clusters | length }}</div>
+  </div>
+</div>
+
+<div class="grid grid-cols-2 gap-6">
+
+  <!-- Hosts -->
+  <div class="bg-white rounded-lg border border-gray-200">
+    <div class="px-5 py-4 border-b border-gray-100 flex items-center justify-between">
+      <h2 class="font-semibold text-gray-900">Hosts</h2>
+      <a href="/hosts" class="text-xs text-blue-600 hover:underline">View all</a>
+    </div>
+    <div class="divide-y divide-gray-50">
+      {% for h in hosts %}
+      <div class="px-5 py-3">
+        <div class="flex items-center justify-between">
+          <a href="/hosts/{{ h.name | urlencode }}" class="font-mono text-sm text-blue-700 hover:underline">{{ h.name }}</a>
+          <div class="flex gap-2">
+            {{ conn_badge(h.connection_state) }}
+            {% if h.in_maintenance %}
+              <span class="inline-flex items-center px-2 py-0.5 rounded text-xs font-medium bg-orange-100 text-orange-800">Maintenance</span>
+            {% endif %}
+          </div>
+        </div>
+        <div class="text-xs text-gray-500 mt-1">
+          {{ h.cpu_model }} &middot; {{ h.num_cpu_cores }} cores &middot; {{ h.memory_gb }} GB RAM &middot; {{ h.vm_count }} VMs
+        </div>
+      </div>
+      {% endfor %}
+    </div>
+  </div>
+
+  <!-- Datastores -->
+  <div class="bg-white rounded-lg border border-gray-200">
+    <div class="px-5 py-4 border-b border-gray-100 flex items-center justify-between">
+      <h2 class="font-semibold text-gray-900">Datastores</h2>
+      <a href="/datastores" class="text-xs text-blue-600 hover:underline">View all</a>
+    </div>
+    <div class="divide-y divide-gray-50">
+      {% for ds in datastores %}
+      <div class="px-5 py-3">
+        <div class="flex items-center justify-between mb-1">
+          <a href="/datastores/{{ ds.name | urlencode }}" class="text-sm font-medium text-blue-700 hover:underline">{{ ds.name }}</a>
+          <div class="flex items-center gap-2">
+            {% if ds.error %}
+              <span class="inline-flex items-center px-2 py-0.5 rounded text-xs font-medium bg-red-100 text-red-800">Unreadable</span>
+            {% else %}
+              <span class="text-xs text-gray-500">{{ ds.ds_type }}</span>
+              {% if ds.accessible %}
+                <span class="inline-flex items-center px-2 py-0.5 rounded text-xs font-medium bg-green-100 text-green-800">OK</span>
+              {% else %}
+                <span class="inline-flex items-center px-2 py-0.5 rounded text-xs font-medium bg-red-100 text-red-800">Inaccessible</span>
+              {% endif %}
+            {% endif %}
+          </div>
+        </div>
+        {% if not ds.error %}
+        <div class="flex items-center gap-2">
+          <div class="flex-1 bg-gray-100 rounded-full h-1.5">
+            <div class="pct-bar bg-{% if ds.used_pct > 85 %}red{% elif ds.used_pct > 70 %}yellow{% else %}blue{% endif %}-500 h-1.5 rounded-full"
+                 style="width: {{ [ds.used_pct, 100] | min }}%"></div>
+          </div>
+          <span class="text-xs text-gray-500 whitespace-nowrap">{{ ds.free_gb }} GB free / {{ ds.capacity_gb }} GB</span>
+        </div>
+        {% endif %}
+      </div>
+      {% endfor %}
+    </div>
+  </div>
+
+</div>
+{% endblock %}

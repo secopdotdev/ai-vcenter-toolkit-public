@@ -1,0 +1,71 @@
+{% extends "base.html" %}
+{% block title %}Datastores{% endblock %}
+{% block breadcrumb %}
+  <a href="/" class="hover:text-gray-800">Home</a>
+  <span class="mx-1">/</span>
+  <span class="text-gray-800 font-medium">Datastores</span>
+{% endblock %}
+
+{% block content %}
+<div class="mb-6">
+  <h1 class="text-2xl font-semibold text-gray-900">Datastores</h1>
+  <p class="text-sm text-gray-500 mt-1">{{ datastores | length }} datastore{% if datastores | length != 1 %}s{% endif %}</p>
+</div>
+
+<div class="bg-white rounded-lg border border-gray-200 overflow-hidden">
+  <table class="min-w-full divide-y divide-gray-200">
+    <thead class="bg-gray-50">
+      <tr>
+        <th class="px-5 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wide">Name</th>
+        <th class="px-5 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wide">Type</th>
+        <th class="px-5 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wide">Capacity</th>
+        <th class="px-5 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wide w-48">Usage</th>
+        <th class="px-5 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wide">Free</th>
+        <th class="px-5 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wide">State</th>
+      </tr>
+    </thead>
+    <tbody class="divide-y divide-gray-100">
+      {% for ds in datastores %}
+      <tr class="hover:bg-gray-50">
+        <td class="px-5 py-4">
+          <a href="/datastores/{{ ds.name | urlencode }}" class="text-sm font-medium text-blue-700 hover:underline">{{ ds.name }}</a>
+        </td>
+        <td class="px-5 py-4 text-sm text-gray-600 font-mono">
+          {% if ds.error %}<span class="text-gray-400">—</span>{% else %}{{ ds.ds_type }}{% endif %}
+        </td>
+        <td class="px-5 py-4 font-mono text-sm text-gray-700">
+          {% if ds.error %}<span class="text-gray-400">—</span>{% else %}{{ ds.capacity_gb }} GB{% endif %}
+        </td>
+        <td class="px-5 py-4">
+          {% if not ds.error and ds.capacity_gb > 0 %}
+          <div class="flex items-center gap-2">
+            <div class="flex-1 bg-gray-100 rounded-full h-2">
+              <div class="pct-bar h-2 rounded-full {% if ds.used_pct > 85 %}bg-red-500{% elif ds.used_pct > 70 %}bg-yellow-500{% else %}bg-blue-500{% endif %}"
+                   style="width: {{ [ds.used_pct, 100] | min }}%"></div>
+            </div>
+            <span class="text-xs text-gray-500 w-8 text-right">{{ ds.used_pct }}%</span>
+          </div>
+          {% else %}
+          <span class="text-xs text-gray-400">—</span>
+          {% endif %}
+        </td>
+        <td class="px-5 py-4 font-mono text-sm text-gray-700">
+          {% if ds.error %}<span class="text-gray-400">—</span>{% else %}{{ ds.free_gb }} GB{% endif %}
+        </td>
+        <td class="px-5 py-4">
+          {% if ds.error %}
+            <span class="inline-flex items-center px-2 py-0.5 rounded text-xs font-medium bg-red-100 text-red-800">Unreadable</span>
+          {% elif not ds.accessible %}
+            <span class="inline-flex items-center px-2 py-0.5 rounded text-xs font-medium bg-red-100 text-red-800">Inaccessible</span>
+          {% elif ds.maintenance_mode and ds.maintenance_mode != "normal" %}
+            <span class="inline-flex items-center px-2 py-0.5 rounded text-xs font-medium bg-orange-100 text-orange-800">Maintenance</span>
+          {% else %}
+            <span class="inline-flex items-center px-2 py-0.5 rounded text-xs font-medium bg-green-100 text-green-800">OK</span>
+          {% endif %}
+        </td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endblock %}

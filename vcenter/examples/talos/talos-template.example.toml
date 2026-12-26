@@ -1,0 +1,20 @@
+# Talos OVA template spec (import, then `python -m vcenter.template --name <name> --submit`).
+# Copy it, then set `name` and the OVA path.
+# resource_pool: an OVA import needs one; "Resources" is the standalone host root pool.
+# The OVA comes from the Talos Image Factory (see the Talos VMware guide); the OVF network
+# name below is [unverified]: read it from the downloaded OVF before --submit.
+# Stays powered off: Talos has no SSH and the guest login injection does not apply.
+
+name = "talos-template"
+datastore = "datastore-bulk"
+resource_pool = "Resources"
+power_on = false
+guest_inject = false
+
+[source]
+kind = "ova"
+path = "/path/to/talos-dir/vmware-amd64.ova"
+disk_provisioning = "thin"
+
+[source.network_mapping]
+"VM Network" = "pg-cluster"

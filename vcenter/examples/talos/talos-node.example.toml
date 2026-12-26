@@ -1,0 +1,29 @@
+# Talos node clone spec. Copy one per node and set name, cpu,
+# memory and datastore.
+# WARNING: a copy must not name a config path inside git (the file carries the cluster CA key),
+# and the name must be node-control-N or node-worker-N so vm-safety.yaml (owned.cluster) classifies it.
+# The static address lives in the node config file, not here: no DHCP or NetBox step.
+# Order: vcenter.provision (dry run, then --submit), then vcenter.power --action on.
+
+name = "node-control-1"
+cpu = 2
+memory_mb = 4096
+disk_gb = 40
+datastore = "datastore-fast"
+power_on = false
+guest_inject = false
+
+[[nics]]
+portgroup = "pg-cluster"
+
+[source]
+kind = "clone"
+template = "talos-template"
+disk_provisioning = "thin"
+cloud_init = false
+
+[source.extra_config]
+"disk.enableUUID" = "1"
+
+[source.extra_config_files]
+"guestinfo.talos.config" = "/path/to/talos-dir/node-node-control-1.yaml"

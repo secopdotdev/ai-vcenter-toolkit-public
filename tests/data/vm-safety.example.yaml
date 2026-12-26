@@ -1,0 +1,28 @@
+# Which VMs destructive commands may touch. Edit before use; pass with --safety-config.
+# No config means every VM is DENY.
+version: 1
+
+# Disposable VMs: destructive ops are allowed without approval. Checked first.
+validation_test_patterns:
+  - "test-*"        # throwaway test VMs
+  - "ci-test-*"
+  - "acme-test-*"
+
+# VMs you own: destructive ops need explicit approval (--approve).
+owned:
+  webapp:
+    - "prod-web"
+  lab:
+    - "ubuntu-base"   # clone source template
+  cluster:
+    - "node-control-1"
+    - "node-worker-1"
+    - "talos-template"
+
+# Anything matching neither list is OFF-LIMITS: destructive ops are always denied.
+
+# Hosts have their own list, matched by exact name (VM names and patterns never match a host).
+# `maintenance --action enter` needs the host listed here, and --approve:
+# owned_hosts:
+#   lab:
+#     - "esxi01.example.com"

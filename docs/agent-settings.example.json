@@ -1,0 +1,17 @@
+{
+  "permissions": {
+    "deny": [
+      "Read(./.env*)",
+      "Read(~/.vcenter-creds/**)",
+      "Read(~/.ssh/vcenter_vms)",
+      "Bash(env)",
+      "Bash(env *)",
+      "Bash(printenv*)",
+      "Bash(op read*)",
+      "Bash(op item get*)",
+      "Bash(bw get*)",
+      "Bash(bw-run*)",
+      "Bash(bws secret get*)"
+    ]
+  }
+}

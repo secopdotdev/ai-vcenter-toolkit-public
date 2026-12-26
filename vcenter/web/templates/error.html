@@ -1,0 +1,46 @@
+{% extends "base.html" %}
+
+{% block title %}vCenter Unreachable{% endblock %}
+
+{% block breadcrumb %}
+  <a href="/" class="hover:text-gray-800">Home</a>
+  <span class="mx-2">/</span>
+  <span class="text-gray-800 font-medium">Error</span>
+{% endblock %}
+
+{% block content %}
+<div class="max-w-2xl mx-auto">
+
+  <!-- Red error banner -->
+  <div class="bg-red-50 border border-red-200 rounded-lg p-6 mb-6">
+    <div class="flex items-start gap-3">
+      <div class="text-red-600 font-bold text-xl mt-0.5" aria-hidden="true">&#9888;</div>
+      <div class="flex-1 min-w-0">
+        <h2 class="text-red-800 font-semibold text-lg">vCenter Unreachable</h2>
+        <p class="text-red-700 text-sm mt-1">
+          The vCenter connection failed. Check that the appliance is running and
+          your credentials are valid, then retry.
+        </p>
+        {% if detail %}
+        <p class="text-red-600 text-xs font-mono mt-3 bg-red-100 rounded px-2 py-1 break-all">
+          {{ detail }}
+        </p>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+
+  <!-- Retry: full page reload reconnects the singleton session -->
+  <div class="flex gap-3 items-center">
+    <a href="{{ retry_url }}"
+       class="px-4 py-2 bg-blue-600 text-white text-sm font-medium rounded hover:bg-blue-700">
+      Retry
+    </a>
+    <a href="/"
+       class="px-4 py-2 bg-white border border-gray-300 text-gray-700 text-sm font-medium rounded hover:bg-gray-50">
+      Go to Dashboard
+    </a>
+  </div>
+
+</div>
+{% endblock %}
